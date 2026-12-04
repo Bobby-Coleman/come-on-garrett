@@ -47,6 +47,8 @@
   }
   .pick button:hover { color:var(--ink); }
   .pick button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .quip { font-family:"Instrument Serif", serif; font-style:italic; font-size:20px; color:var(--muted);
+          margin-top:48px; min-height:1.5em; max-width:30em; transition:opacity .5s; }
   footer { position:fixed; bottom:24px; left:0; right:0; font-size:11px; color:var(--muted); opacity:.8; }
 </style>
 </head>
@@ -72,6 +74,7 @@
     <button data-d="2026-11-26" aria-pressed="false">Nov 26, 2026</button>
   </div>
 
+  <p class="quip" id="quip"></p>
   <footer id="foot"></footer>
 
 <script>
@@ -110,6 +113,25 @@ document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
 });
 $("amt").addEventListener("input", render);
 $("amt").addEventListener("blur", () => { $("amt").value = amount().toLocaleString("en-US"); });
+
+const QUIPS = [
+  "that's a lot of trips to japan, dog",
+  "i can't believe you made me venmo you for that cookie you bought me",
+  "why not just torch your car tomorrow if you're gonna act like this",
+  "compound interest called. you left it on read.",
+  "it's not too late. (it's a little late.)",
+  "this number is not a judgment. (it is.)",
+];
+let qi = Math.floor(Math.random() * QUIPS.length);
+function nextQuip() {
+  const q = $("quip"); q.style.opacity = 0;
+  setTimeout(() => { qi = (qi + 1) % QUIPS.length; q.textContent = QUIPS[qi]; q.style.opacity = 1; }, 500);
+}
+$("quip").textContent = QUIPS[qi];
+let quipTimer = setInterval(nextQuip, 7000);
+document.querySelectorAll(".pick button, .seg button").forEach(b => b.addEventListener("click", () => {
+  clearInterval(quipTimer); nextQuip(); quipTimer = setInterval(nextQuip, 7000);
+}));
 
 fetch("data.json", { cache:"no-cache" }).then(r => r.json()).then(j => {
   data = j; render();
