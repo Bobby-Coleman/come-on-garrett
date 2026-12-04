@@ -40,7 +40,8 @@
   }
   .delta { font-size:15px; font-weight:500; min-height:1.4em; }
   .delta.up { color:var(--up); } .delta.down { color:var(--down); }
-  .pick { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+  .told { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:28px; }
+  .pick { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; justify-content:center; }
   .pick button {
     font:inherit; font-size:13px; color:var(--muted); background:none; cursor:pointer;
     border:1px solid var(--line); border-radius:999px; padding:8px 16px; transition:all .15s;
@@ -56,7 +57,7 @@
   <h1>come on, garrett</h1>
 
   <p class="lead">
-    If you'd put <span id="said">$100,000</span> into <span id="fundName">the S&amp;P&nbsp;500</span> on <span id="when">April 13, 2025</span>, you'd have
+    If you'd listened when I told you on <span id="when">April 13, 2025</span> and put <span id="said">$100,000</span> into <span id="fundName">the S&amp;P&nbsp;500</span>, you'd have
   </p>
   <div class="num" id="num">—</div>
   <div class="delta" id="delta"></div>
@@ -68,10 +69,11 @@
       <button data-f="QQQ" aria-pressed="false">QQQ</button>
     </div>
   </div>
-  <div class="pick" role="group" aria-label="Start date">
-    <button data-d="2025-04-13" aria-pressed="true">Apr 13, 2025 · Japan</button>
-    <button data-d="2026-03-23" aria-pressed="false">Mar 23, 2026 · the war text</button>
-    <button data-d="2026-11-26" aria-pressed="false">Nov 26, 2026</button>
+  <div class="told">every time i told you</div>
+  <div class="pick" role="group" aria-label="Every time I told you">
+    <button data-d="2025-04-13" aria-pressed="true">1 · Apr 13, 2025 · in japan</button>
+    <button data-d="2026-03-23" aria-pressed="false">2 · Mar 23, 2026 · the war text</button>
+    <button data-d="2026-11-26" aria-pressed="false">3 · Nov 26, 2026 · thanksgiving</button>
   </div>
 
   <p class="quip" id="quip"></p>
