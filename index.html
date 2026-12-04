@@ -23,11 +23,16 @@
   h1 { font-family:"Instrument Serif", serif; font-style:italic; font-weight:400;
        font-size:22px; color:var(--muted); position:fixed; top:32px; left:0; right:0; }
   .lead { font-size:15px; color:var(--muted); line-height:1.6; max-width:30em; }
-  .amt {
-    font:inherit; color:var(--ink); background:none; border:none;
-    border-bottom:1px dashed var(--line); width:5.5em; text-align:center; outline:none;
-  }
-  .amt:focus { border-bottom-color:var(--ink); }
+  .controls { display:flex; gap:10px; margin-top:56px; flex-wrap:wrap; justify-content:center; align-items:center; }
+  .money { display:flex; align-items:center; border:1px solid var(--line); border-radius:999px;
+           padding:0 16px; height:38px; font-size:15px; color:var(--muted); transition:border-color .15s; }
+  .money:focus-within { border-color:var(--ink); }
+  .amt { font:inherit; font-weight:500; color:var(--ink); background:none; border:none; outline:none;
+         width:6.5em; padding-left:4px; font-variant-numeric:tabular-nums; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:999px; padding:3px; height:38px; }
+  .seg button { font:inherit; font-size:13px; color:var(--muted); background:none; border:none; cursor:pointer;
+                border-radius:999px; padding:0 14px; transition:all .15s; }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
   .num {
     font-family:"Instrument Serif", serif; font-weight:400;
     font-size:clamp(64px, 16vw, 168px); line-height:1; letter-spacing:-0.02em;
@@ -35,7 +40,7 @@
   }
   .delta { font-size:15px; font-weight:500; min-height:1.4em; }
   .delta.up { color:var(--up); } .delta.down { color:var(--down); }
-  .pick { display:flex; gap:6px; margin-top:56px; flex-wrap:wrap; justify-content:center; }
+  .pick { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
   .pick button {
     font:inherit; font-size:13px; color:var(--muted); background:none; cursor:pointer;
     border:1px solid var(--line); border-radius:999px; padding:8px 16px; transition:all .15s;
@@ -49,22 +54,29 @@
   <h1>come on, garrett</h1>
 
   <p class="lead">
-    If you'd put $<input class="amt" id="amt" inputmode="numeric" value="10,000" aria-label="Amount invested">
-    into the S&amp;P&nbsp;500 on <span id="when">April 13, 2025</span>, you'd have
+    If you'd put <span id="said">$100,000</span> into <span id="fundName">the S&amp;P&nbsp;500</span> on <span id="when">April 13, 2025</span>, you'd have
   </p>
   <div class="num" id="num">—</div>
   <div class="delta" id="delta"></div>
 
+  <div class="controls">
+    <label class="money">$<input class="amt" id="amt" inputmode="numeric" value="100,000" aria-label="Amount invested"></label>
+    <div class="seg" role="group" aria-label="Fund">
+      <button data-f="SPY" aria-pressed="true">S&amp;P 500</button>
+      <button data-f="QQQ" aria-pressed="false">QQQ</button>
+    </div>
+  </div>
   <div class="pick" role="group" aria-label="Start date">
     <button data-d="2025-04-13" aria-pressed="true">Apr 13, 2025 · Japan</button>
     <button data-d="2026-03-23" aria-pressed="false">Mar 23, 2026 · the war text</button>
     <button data-d="2026-11-26" aria-pressed="false">Nov 26, 2026</button>
   </div>
 
-  <footer id="foot">SPY, dividends reinvested</footer>
+  <footer id="foot"></footer>
 
 <script>
-let prices = null, days = [], start = "2025-04-13";
+let data = null, fund = "SPY", start = "2025-04-13";
+const NAMES = { SPY:"the S&P 500", QQQ:"QQQ (Nasdaq-100)" };
 const $ = id => document.getElementById(id);
 const usd = n => n.toLocaleString("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
 const nice = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month:"long", day:"numeric", year:"numeric" });
@@ -73,7 +85,10 @@ function amount() { return Number($("amt").value.replace(/[^0-9.]/g, "")) || 0; 
 
 function render() {
   $("when").textContent = nice(start);
-  if (!prices) return;
+  $("fundName").textContent = NAMES[fund];
+  $("said").textContent = usd(amount());
+  if (!data) return;
+  const prices = data[fund], days = Object.keys(prices).sort();
   const buy = days.find(d => d >= start);            // first trading day on or after
   const last = days[days.length - 1];
   const value = amount() * prices[last] / prices[buy];
@@ -82,18 +97,22 @@ function render() {
   const d = $("delta");
   d.className = "delta " + (gain >= 0 ? "up" : "down");
   d.textContent = `${gain >= 0 ? "+" : "−"}${usd(Math.abs(gain))}  ·  ${gain >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`;
-  $("foot").textContent = `SPY, dividends reinvested · bought ${nice(buy)} · priced ${nice(last)}`;
+  $("foot").textContent = `${fund}, dividends reinvested · bought ${nice(buy)} · priced ${nice(last)}`;
 }
 
 document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".pick button").forEach(x => x.setAttribute("aria-pressed", x === b));
   start = b.dataset.d; render();
 });
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  fund = b.dataset.f; render();
+});
 $("amt").addEventListener("input", render);
 $("amt").addEventListener("blur", () => { $("amt").value = amount().toLocaleString("en-US"); });
 
 fetch("data.json", { cache:"no-cache" }).then(r => r.json()).then(j => {
-  prices = j.prices; days = Object.keys(prices).sort(); render();
+  data = j; render();
 });
 </script>
 </body>
