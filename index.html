@@ -50,36 +50,51 @@
   .pick button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .quip { font-family:"Instrument Serif", serif; font-style:italic; font-size:20px; color:var(--muted);
           margin-top:48px; min-height:1.5em; max-width:30em; transition:opacity .5s; }
+  /* intro */
+  #intro { position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
+           background:var(--bg); transition:background-color .8s ease; cursor:pointer; }
+  #intro.out { background-color:transparent; pointer-events:none; }
+  #typed { font-family:"Instrument Serif", serif; font-style:italic; font-size:clamp(44px, 9vw, 104px);
+           color:var(--ink); white-space:pre; transform-origin:center center;
+           transition:transform .9s cubic-bezier(.7,0,.2,1), color .9s ease; }
+  #typed::after { content:""; display:inline-block; width:.06em; height:.9em; margin-left:.06em;
+                  background:currentColor; vertical-align:-.08em; animation:blink 1s steps(1) infinite; }
+  #intro.out #typed::after { opacity:0; }
+  @keyframes blink { 50% { opacity:0; } }
+  .reveal { opacity:0; transform:translateY(14px); transition:opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity:1; transform:none; }
   footer { position:fixed; bottom:24px; left:0; right:0; font-size:11px; color:var(--muted); opacity:.8; }
 </style>
 </head>
 <body>
-  <h1>come on, garrett</h1>
+  <div id="intro"><span id="typed"></span></div>
+  <h1 id="title" style="opacity:0">come on, garrett</h1>
 
-  <p class="lead">
+  <p class="lead reveal">
     If you'd listened when I told you on <span id="when">April 13, 2025</span> and put <span id="said">$100,000</span> into <span id="fundName">the S&amp;P&nbsp;500</span>, you'd have
   </p>
-  <div class="num" id="num">—</div>
-  <div class="delta" id="delta"></div>
+  <div class="num reveal" id="num">—</div>
+  <div class="delta reveal" id="delta"></div>
 
-  <div class="controls">
+  <div class="controls reveal">
     <label class="money">$<input class="amt" id="amt" inputmode="numeric" value="100,000" aria-label="Amount invested"></label>
     <div class="seg" role="group" aria-label="Fund">
       <button data-f="SPY" aria-pressed="true">S&amp;P 500</button>
       <button data-f="QQQ" aria-pressed="false">QQQ</button>
     </div>
   </div>
-  <div class="told">every time i told you</div>
-  <div class="pick" role="group" aria-label="Every time I told you">
+  <div class="told reveal">every time i told you</div>
+  <div class="pick reveal" role="group" aria-label="Every time I told you">
     <button data-d="2025-04-13" aria-pressed="true">1 · Apr 13, 2025 · in japan</button>
     <button data-d="2026-03-23" aria-pressed="false">2 · Mar 23, 2026 · the war text</button>
     <button data-d="2026-11-26" aria-pressed="false">3 · Nov 26, 2026 · thanksgiving</button>
   </div>
 
-  <p class="quip" id="quip"></p>
+  <p class="quip reveal" id="quip"></p>
   <footer id="foot"></footer>
 
 <script>
+let introDone = false, counting = false, target = 0;
 let data = null, fund = "SPY", start = "2025-04-13";
 const NAMES = { SPY:"the S&P 500", QQQ:"QQQ (Nasdaq-100)" };
 const $ = id => document.getElementById(id);
@@ -98,9 +113,10 @@ function render() {
   const last = days[days.length - 1];
   const value = amount() * prices[last] / prices[buy];
   const gain = value - amount(), pct = (prices[last] / prices[buy] - 1) * 100;
-  $("num").textContent = usd(value);
+  target = value;
+  if (introDone && !counting) $("num").textContent = usd(value);
   const d = $("delta");
-  d.className = "delta " + (gain >= 0 ? "up" : "down");
+  d.classList.toggle("up", gain >= 0); d.classList.toggle("down", gain < 0);
   d.textContent = `${gain >= 0 ? "+" : "−"}${usd(Math.abs(gain))}  ·  ${gain >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`;
   $("foot").textContent = `${fund}, dividends reinvested · bought ${nice(buy)} · priced ${nice(last)}`;
 }
@@ -134,6 +150,45 @@ let quipTimer = setInterval(nextQuip, 7000);
 document.querySelectorAll(".pick button, .seg button").forEach(b => b.addEventListener("click", () => {
   clearInterval(quipTimer); nextQuip(); quipTimer = setInterval(nextQuip, 7000);
 }));
+
+// ---- intro: type the name, glide it into the title, reveal the page ----
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+let skip = false;
+$("intro").onclick = () => skip = true;
+async function intro() {
+  const text = "come on, garrett", el = $("typed");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  await sleep(reduce ? 0 : 500);
+  for (let i = 1; i <= text.length && !skip && !reduce; i++) {
+    el.textContent = text.slice(0, i);
+    await sleep(text[i - 1] === "," ? 380 : 60 + Math.random() * 70);
+  }
+  el.textContent = text;
+  if (!skip && !reduce) await sleep(900);
+  // glide the typed words onto the small title
+  const a = el.getBoundingClientRect(), b = $("title").getBoundingClientRect();
+  const k = b.height / a.height;
+  el.style.transform = `translate(${b.left + b.width/2 - (a.left + a.width/2)}px, ${b.top + b.height/2 - (a.top + a.height/2)}px) scale(${k})`;
+  el.style.color = getComputedStyle($("title")).color;
+  $("intro").classList.add("out");
+  await sleep(skip || reduce ? 300 : 900);
+  $("title").style.opacity = 1; $("intro").remove();
+  document.querySelectorAll(".reveal").forEach((n, i) => setTimeout(() => n.classList.add("in"), i * 110));
+  introDone = true;
+  countUp();
+}
+async function countUp() {
+  while (!data) await sleep(50);
+  counting = true;
+  const from = amount(), t0 = performance.now(), dur = 1600;
+  await sleep(150);
+  (function tick(now) {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    $("num").textContent = usd(from + (target - from) * e);
+    if (p < 1) requestAnimationFrame(tick); else { counting = false; render(); }
+  })(performance.now());
+}
+intro();
 
 fetch("data.json", { cache:"no-cache" }).then(r => r.json()).then(j => {
   data = j; render();
