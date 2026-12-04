@@ -41,10 +41,17 @@
   .delta { font-size:15px; font-weight:500; min-height:1.4em; }
   .delta.up { color:var(--up); } .delta.down { color:var(--down); }
   .told { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:28px; }
-  .pick { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; justify-content:center; }
+  .pick { display:flex; gap:6px; margin-top:10px; flex-wrap:nowrap; justify-content:center; width:100%; max-width:640px; }
   .pick button {
     font:inherit; font-size:13px; color:var(--muted); background:none; cursor:pointer;
     border:1px solid var(--line); border-radius:999px; padding:8px 16px; transition:all .15s;
+    white-space:nowrap; flex:0 1 auto; min-width:0;
+  }
+  .pick small { font-size:inherit; opacity:.75; }
+  @media (max-width: 600px) {
+    .pick button { flex:1 1 0; border-radius:14px; padding:8px 4px; font-size:12px; line-height:1.35;
+                   display:flex; flex-direction:column; align-items:center; }
+    .pick .dot { display:none; }
   }
   .pick button:hover { color:var(--ink); }
   .pick button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
@@ -85,9 +92,9 @@
   </div>
   <div class="told reveal">every time i told you</div>
   <div class="pick reveal" role="group" aria-label="Every time I told you">
-    <button data-d="2025-04-13" aria-pressed="true">1 · Apr 13, 2025 · in japan</button>
-    <button data-d="2026-03-23" aria-pressed="false">2 · Mar 23, 2026 · the war text</button>
-    <button data-d="2026-11-26" aria-pressed="false">3 · Nov 26, 2026 · thanksgiving</button>
+    <button data-d="2025-04-13" aria-pressed="true"><span>1 · Apr 13, 2025</span><span class="dot"> · </span><small>in japan</small></button>
+    <button data-d="2026-03-23" aria-pressed="false"><span>2 · Mar 23, 2026</span><span class="dot"> · </span><small>the war text</small></button>
+    <button data-d="2026-11-26" aria-pressed="false"><span>3 · Nov 26, 2026</span><span class="dot"> · </span><small>thanksgiving</small></button>
   </div>
 
   <p class="quip reveal" id="quip"></p>
